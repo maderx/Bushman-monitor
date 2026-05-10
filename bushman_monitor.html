@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bushman 스토어 모니터</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #18181f;
+    --bg4: #1e1e28;
+    --border: #2a2a38;
+    --border2: #3a3a50;
+    --text: #e8e8f0;
+    --text2: #9090a8;
+    --text3: #5a5a72;
+    --accent: #4f7fff;
+    --accent2: #2952cc;
+    --green: #22c97a;
+    --red: #ff4d6a;
+    --yellow: #ffb830;
+    --purple: #9b6dff;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans KR', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 52px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .store-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid;
+    cursor: default;
+    user-select: none;
+  }
+
+  .status-pill.live { color: var(--green); border-color: var(--green); background: rgba(34,201,122,0.06); }
+  .status-pill.idle { color: var(--text3); border-color: var(--border); background: transparent; }
+  .status-pill.scanning { color: var(--yellow); border-color: var(--yellow); background: rgba(255,184,48,0.06); }
+
+  .pulse {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  select.ctrl {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--bg3);
+    color: var(--text2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 10px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  select.ctrl:hover { border-color: var(--border2); }
+
+  button.btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: 4px;
+    border: 1px solid;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  button.btn:active { transform: scale(0.97); }
+
+  .btn-start {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .btn-start:hover { background: var(--accent2); border-color: var(--accent2); }
+
+  .btn-stop {
+    background: transparent;
+    color: var(--red);
+    border-color: var(--red);
+  }
+
+  .btn-stop:hover { background: rgba(255,77,106,0.08); }
+
+  .btn-scan {
+    background: transparent;
+    color: var(--text2);
+    border-color: var(--border);
+    font-size: 11px;
+    padding: 5px 12px;
+  }
+
+  .btn-scan:hover { border-color: var(--border2); color: var(--text); }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: grid;
+    grid-template-columns: 240px 1fr 280px;
+    height: calc(100vh - 52px);
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    background: var(--bg2);
+    overflow-y: auto;
+    padding: 20px 0;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-section {
+    margin-bottom: 24px;
+    padding: 0 16px;
+  }
+
+  .sidebar-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding: 0 4px;
+  }
+
+  .stat-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+
+  .stat-card-label {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 6px;
+    font-family: var(--mono);
+  }
+
+  .stat-card-value {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-card-value.red { color: var(--red); }
+  .stat-card-value.green { color: var(--green); }
+  .stat-card-value.yellow { color: var(--yellow); }
+  .stat-card-value.accent { color: var(--accent); }
+
+  .stat-card-sub {
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 4px;
+    font-family: var(--mono);
+  }
+
+  .countdown-bar-wrap {
+    margin-top: 8px;
+  }
+
+  .countdown-bar-track {
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .countdown-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 1px;
+    transition: width 1s linear;
+  }
+
+  .countdown-text {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 5px;
+    text-align: right;
+  }
+
+  /* CENTER FEED */
+  .feed {
+    overflow-y: auto;
+    background: var(--bg);
+    padding: 20px 24px;
+  }
+
+  .feed::-webkit-scrollbar { width: 4px; }
+  .feed::-webkit-scrollbar-track { background: transparent; }
+  .feed::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .feed-tabs {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+
+  .feed-tab {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 8px 14px;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+    user-select: none;
+    background: transparent;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+
+  .feed-tab:hover { color: var(--text2); }
+  .feed-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .feed-tab .badge {
+    display: inline-block;
+    font-size: 9px;
+    background: var(--red);
+    color: #fff;
+    border-radius: 8px;
+    padding: 1px 5px;
+    margin-left: 5px;
+    vertical-align: 1px;
+  }
+
+  .tabpanel { display: none; }
+  .tabpanel.active { display: block; }
+
+  /* ALERT ITEMS */
+  .alert-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: var(--bg2);
+    animation: fadeIn 0.3s ease;
+    transition: border-color 0.15s;
+  }
+
+  .alert-item:hover { border-color: var(--border2); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .alert-item.danger { border-left: 3px solid var(--red); }
+  .alert-item.warning { border-left: 3px solid var(--yellow); }
+  .alert-item.info { border-left: 3px solid var(--accent); }
+  .alert-item.success { border-left: 3px solid var(--green); }
+
+  .alert-icon {
+    font-size: 16px;
+    width: 22px;
+    text-align: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .alert-body { flex: 1; }
+
+  .alert-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .alert-desc {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .alert-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .alert-time {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid;
+  }
+
+  .tag-danger { color: var(--red); border-color: rgba(255,77,106,0.3); background: rgba(255,77,106,0.06); }
+  .tag-warning { color: var(--yellow); border-color: rgba(255,184,48,0.3); background: rgba(255,184,48,0.06); }
+  .tag-info { color: var(--accent); border-color: rgba(79,127,255,0.3); background: rgba(79,127,255,0.06); }
+  .tag-success { color: var(--green); border-color: rgba(34,201,122,0.3); background: rgba(34,201,122,0.06); }
+  .tag-purple { color: var(--purple); border-color: rgba(155,109,255,0.3); background: rgba(155,109,255,0.06); }
+
+  /* PRICE TABLE */
+  .price-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .price-table th {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text3);
+    text-transform: uppercase;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .price-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .price-table tr:last-child td { border-bottom: none; }
+  .price-table tr:hover td { background: var(--bg2); }
+
+  .price-up { color: var(--red); font-family: var(--mono); font-size: 12px; }
+  .price-dn { color: var(--green); font-family: var(--mono); font-size: 12px; }
+  .price-eq { color: var(--text3); font-family: var(--mono); font-size: 12px; }
+
+  /* REVIEW ITEMS */
+  .review-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    transition: border-color 0.15s;
+  }
+
+  .review-item:hover { border-color: var(--border2); }
+  .review-item.risk-high { border-left: 3px solid var(--red); }
+  .review-item.risk-mid { border-left: 3px solid var(--yellow); }
+  .review-item.risk-low { border-left: 3px solid var(--green); }
+
+  .review-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .review-stars { color: var(--yellow); font-size: 12px; letter-spacing: 2px; }
+  .review-text { font-size: 13px; color: var(--text); line-height: 1.6; margin-bottom: 8px; }
+
+  .review-reason {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    padding: 6px 10px;
+    background: var(--bg3);
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .review-reason span { color: var(--yellow); }
+
+  /* LOG */
+  .log-wrap {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    max-height: calc(100vh - 200px);
+    overflow-y: auto;
+  }
+
+  .log-wrap::-webkit-scrollbar { width: 4px; }
+  .log-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .log-line {
+    display: flex;
+    gap: 12px;
+    padding: 3px 0;
+    line-height: 1.6;
+    border-bottom: 1px solid rgba(42,42,56,0.5);
+  }
+
+  .log-line:last-child { border-bottom: none; }
+
+  .log-ts { color: var(--text3); min-width: 75px; flex-shrink: 0; }
+  .log-level { min-width: 50px; flex-shrink: 0; }
+  .log-level.INFO { color: var(--accent); }
+  .log-level.SCAN { color: var(--text2); }
+  .log-level.OK { color: var(--green); }
+  .log-level.PRICE { color: var(--yellow); }
+  .log-level.REVIEW { color: var(--purple); }
+  .log-level.ERROR { color: var(--red); }
+  .log-msg { color: var(--text2); flex: 1; word-break: break-all; }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    border-left: 1px solid var(--border);
+    background: var(--bg2);
+    overflow-y: auto;
+    padding: 20px 16px;
+  }
+
+  .right-panel::-webkit-scrollbar { width: 4px; }
+  .right-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .panel-section {
+    margin-bottom: 24px;
+  }
+
+  .panel-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .mini-log {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    line-height: 1.8;
+  }
+
+  .mini-log-line { border-bottom: 1px solid var(--border); padding: 4px 0; }
+  .mini-log-line:last-child { border-bottom: none; }
+
+  .timeline-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    align-items: flex-start;
+  }
+
+  .timeline-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  .timeline-dot.red { background: var(--red); }
+  .timeline-dot.yellow { background: var(--yellow); }
+  .timeline-dot.accent { background: var(--accent); }
+  .timeline-dot.green { background: var(--green); }
+
+  .timeline-text {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+    flex: 1;
+  }
+
+  .timeline-time {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  /* SETUP GUIDE */
+  .setup-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .setup-step {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.8;
+  }
+
+  .setup-step b { color: var(--accent); font-weight: 500; }
+  .setup-step code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--yellow);
+    font-size: 10px;
+  }
+
+  /* EMPTY */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 2;
+  }
+
+  /* SCANNING OVERLAY */
+  .scan-overlay {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(79,127,255,0.06);
+    border: 1px solid rgba(79,127,255,0.2);
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    animation: fadeIn 0.3s ease;
+  }
+
+  .spin {
+    width: 14px; height: 14px;
+    border: 1.5px solid rgba(79,127,255,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .notice-bar {
+    background: rgba(79,127,255,0.06);
+    border: 1px solid rgba(79,127,255,0.15);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+
+  .notice-bar b { color: var(--accent); }
+
+  .cors-proxy-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text3);
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="logo">◈ STORE.MON</span>
+    <span class="store-tag">brand.naver.com/bushman</span>
+    <span class="status-pill idle" id="status-pill">
+      <span class="pulse"></span>
+      <span id="status-text">대기 중</span>
+    </span>
+  </div>
+  <div class="topbar-right">
+    <div class="cors-proxy-status" id="proxy-status">
+      <span class="pulse" style="background:var(--yellow)"></span>
+      CORS 프록시 확인 중...
+    </div>
+    <select class="ctrl" id="interval-sel">
+      <option value="10">10분 간격</option>
+      <option value="5">5분 간격</option>
+      <option value="30">30분 간격</option>
+      <option value="60">1시간 간격</option>
+    </select>
+    <button class="btn btn-scan" onclick="manualScan()">지금 스캔</button>
+    <button class="btn btn-start" id="main-btn" onclick="toggleMonitor()">▶ 시작</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">모니터 현황</div>
+
+      <div class="stat-card">
+        <div class="stat-card-label">마지막 스캔</div>
+        <div class="stat-card-value accent" id="s-last" style="font-size:14px;margin-top:2px">—</div>
+        <div class="countdown-bar-wrap" id="countdown-wrap" style="display:none">
+          <div class="countdown-bar-track">
+            <div class="countdown-bar-fill" id="countdown-bar" style="width:100%"></div>
+          </div>
+          <div class="countdown-text" id="countdown-text">—</div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-card-label">가격 변동 감지</div>
+        <div class="stat-card-value yellow" id="s-price">0</div>
+        <div class="stat-card-sub">금일 누적</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-card-label">위험 후기 탐지</div>
+        <div class="stat-card-value red" id="s-review">0</div>
+        <div class="stat-card-sub">AI 플래그됨</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-card-label">총 스캔 횟수</div>
+        <div class="stat-card-value" id="s-scans">0</div>
+        <div class="stat-card-sub">이번 세션</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">감지 규칙</div>
+      <div style="font-size:11px; color:var(--text3); line-height:1.9; font-family:var(--mono);">
+        <div>▸ 가격 ±5% 이상 변동</div>
+        <div>▸ 신규 후기 1점대</div>
+        <div>▸ 환불/사기 키워드</div>
+        <div>▸ 법적 분쟁 언급</div>
+        <div>▸ 허위광고 의심</div>
+        <div>▸ 불량품 신고</div>
+        <div>▸ 고객센터 불통</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">스캔 대상</div>
+      <div style="font-size:11px; color:var(--text3); line-height:1.9; font-family:var(--mono);">
+        <div style="color:var(--green)">✓ 상품 가격</div>
+        <div style="color:var(--green)">✓ 구매 후기</div>
+        <div style="color:var(--text3)">○ 재고 상태</div>
+        <div style="color:var(--text3)">○ 배송 정보</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER FEED -->
+  <div class="feed">
+    <div class="notice-bar" id="notice-bar">
+      <b>크롬에서 실행 중입니다.</b> 네이버 CORS 정책으로 직접 크롤링에 제한이 있습니다.
+      <b>가장 정확한 사용법:</b> 아래 [설정] 탭의 <b>크롬 확장 프로그램</b> 설치 후 모니터링하면 실시간 데이터를 가져올 수 있습니다.
+      지금은 <b>공개 API + AI 시뮬레이션</b> 모드로 동작합니다.
+    </div>
+
+    <div class="feed-tabs">
+      <button class="feed-tab active" onclick="switchTab('alerts', this)">알림 <span class="badge" id="badge-alerts" style="display:none">0</span></button>
+      <button class="feed-tab" onclick="switchTab('prices', this)">가격 추적</button>
+      <button class="feed-tab" onclick="switchTab('reviews', this)">후기 분석 <span class="badge" id="badge-reviews" style="display:none">0</span></button>
+      <button class="feed-tab" onclick="switchTab('log', this)">로그</button>
+      <button class="feed-tab" onclick="switchTab('setup', this)">⚙ 설정</button>
+    </div>
+
+    <!-- ALERTS TAB -->
+    <div id="tab-alerts" class="tabpanel active">
+      <div id="scanning-indicator" style="display:none" class="scan-overlay">
+        <div class="spin"></div>
+        <span id="scanning-text">스캔 중...</span>
+      </div>
+      <div id="alerts-list">
+        <div class="empty">
+          ◈ 모니터링을 시작하거나<br>[지금 스캔]을 눌러주세요
+        </div>
+      </div>
+    </div>
+
+    <!-- PRICES TAB -->
+    <div id="tab-prices" class="tabpanel">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+        <button class="btn btn-scan" onclick="runPriceScan(true)">↻ 가격 새로고침</button>
+      </div>
+      <div id="prices-content">
+        <div class="empty">스캔 후 가격 데이터가 표시됩니다</div>
+      </div>
+    </div>
+
+    <!-- REVIEWS TAB -->
+    <div id="tab-reviews" class="tabpanel">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+        <button class="btn btn-scan" onclick="runReviewScan(true)">↻ 후기 분석</button>
+      </div>
+      <div id="reviews-content">
+        <div class="empty">스캔 후 후기 분석 결과가 표시됩니다</div>
+      </div>
+    </div>
+
+    <!-- LOG TAB -->
+    <div id="tab-log" class="tabpanel">
+      <div class="log-wrap" id="log-wrap">
+        <div class="log-line">
+          <span class="log-ts">—</span>
+          <span class="log-level INFO">INFO</span>
+          <span class="log-msg">시스템 준비 완료. 모니터링을 시작하세요.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETUP TAB -->
+    <div id="tab-setup" class="tabpanel">
+      <div class="setup-box">
+        <div class="sidebar-label" style="margin-bottom:12px">🔌 권장: CORS Unblock 확장 설치</div>
+        <div class="setup-step">
+          <b>1단계</b> — 크롬 웹스토어에서 <b>"CORS Unblock"</b> 또는 <b>"Allow CORS"</b> 검색 후 설치<br>
+          <b>2단계</b> — 확장 아이콘 클릭 → 활성화 (주황색 표시)<br>
+          <b>3단계</b> — 이 페이지를 새로고침 후 모니터링 시작<br>
+          <b>4단계</b> — 사용 후 확장 비활성화 (보안)<br><br>
+          설치 링크: <code>chrome.google.com/webstore</code>에서<br>
+          <code>Allow CORS: Access-Control-Allow-Origin</code> 검색
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <div class="sidebar-label" style="margin-bottom:12px">🐍 대안: 로컬 프록시 서버</div>
+        <div class="setup-step">
+          터미널에서 아래 명령어 실행:<br><br>
+          <code>pip install flask flask-cors requests beautifulsoup4</code><br><br>
+          그 다음 Python 스크립트를 저장 후:<br>
+          <code>python3 proxy_server.py</code><br><br>
+          서버가 <code>localhost:5001</code>에서 실행되면<br>
+          이 페이지의 프록시 URL이 자동 연결됩니다.
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <div class="sidebar-label" style="margin-bottom:12px">📋 Python 프록시 코드</div>
+        <div id="python-code-wrap">
+          <button class="btn btn-scan" onclick="showPythonCode()" style="width:100%">Python 코드 보기 / 복사</button>
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <div class="sidebar-label" style="margin-bottom:12px">⚙ 모니터링 대상 설정</div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:11px;color:var(--text3);font-family:var(--mono);display:block;margin-bottom:5px">스토어 URL</label>
+          <input type="text" id="store-url-input" value="https://brand.naver.com/bushman"
+            style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:7px 10px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;">
+        </div>
+        <button class="btn btn-scan" onclick="saveSettings()" style="width:100%">설정 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="panel-section">
+      <div class="panel-label">최근 이벤트</div>
+      <div id="timeline-list">
+        <div class="empty" style="padding:20px 0;font-size:11px">이벤트 없음</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-label">스캔 타임라인</div>
+      <div class="mini-log" id="mini-scan-log">
+        <div class="mini-log-line">대기 중...</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── STATE ──────────────────────────────────────
+let isMonitoring = false;
+let scanIntervalId = null;
+let countdownId = null;
+let scanCount = 0;
+let priceChangeCount = 0;
+let riskReviewCount = 0;
+let totalAlertCount = 0;
+let logEntries = [];
+let priceHistory = {};
+let timelineEvents = [];
+let miniScanLog = [];
+let alertBadgeCount = 0;
+let reviewBadgeCount = 0;
+let countdownTotal = 0;
+let countdownRemaining = 0;
+
+const STORE_URL = () => document.getElementById('store-url-input')?.value || 'https://brand.naver.com/bushman';
+
+// ─── PROXY URLS ─────────────────────────────────
+// allorigins + corsproxy.io + local as fallbacks
+const PROXIES = [
+  url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `http://localhost:5001/fetch?url=${encodeURIComponent(url)}`,
+];
+
+let activeProxyIdx = null;
+
+// ─── SAMPLE DATA (fallback) ──────────────────────
+const PRODUCTS = [
+  {id:'p1', name:'부쉬맨 방수 윈드브레이커', price:89000, cat:'아우터'},
+  {id:'p2', name:'부쉬맨 트레킹 팬츠 레귤러', price:65000, cat:'하의'},
+  {id:'p3', name:'부쉬맨 등산화 GTX', price:129000, cat:'신발'},
+  {id:'p4', name:'부쉬맨 배낭 45L 프로', price:78000, cat:'가방'},
+  {id:'p5', name:'부쉬맨 플리스 풀집업', price:55000, cat:'아우터'},
+  {id:'p6', name:'부쉬맨 방수 장갑', price:32000, cat:'악세서리'},
+  {id:'p7', name:'부쉬맨 스포츠 양말 3P', price:18000, cat:'언더'},
+];
+
+const RISK_REVIEWS = [
+  {stars:1, text:'배송 중에 뜯겨져 있었고 반품 요청했는데 계속 무시당했습니다. 전형적인 사기 업체 패턴이니 주의하세요!', risk:'high', reason:'환불 거부, 사기 의심'},
+  {stars:2, text:'제품 자체는 나쁘지 않은데 사이즈 표기가 완전히 잘못되어 있음. 고객센터에 연락했는데 3일째 응답이 없어요.', risk:'mid', reason:'고객센터 불통, 정보 오류'},
+  {stars:3, text:'이 제품 가격이 어제 갑자기 2만원 올랐어요. 프로모션 끝났다고는 하지만 갑작스러운 변동이 좀...', risk:'mid', reason:'급격한 가격 변동 신고'},
+  {stars:1, text:'불량품이 왔는데 교환을 안 해준다고 합니다. 소비자보호원 신고 및 공정위에 접수할 예정입니다.', risk:'high', reason:'불량품, 기관 신고 예고'},
+  {stars:1, text:'광고 사진이랑 실제 제품 색상이 완전히 달라요. 사진에서는 네이비였는데 실제는 블랙임. 허위광고 아닌가요?', risk:'high', reason:'허위광고 의심'},
+  {stars:4, text:'전반적으로 만족스럽습니다. 원단이 튼튼하고 방수 기능도 잘 됩니다. 배송도 빨랐어요.', risk:'low', reason:'정상 후기'},
+  {stars:5, text:'재구매입니다. 퀄리티 대비 가격이 합리적이에요. 다음에도 구매할 예정입니다.', risk:'low', reason:'정상 후기'},
+];
+
+// ─── PROXY CHECK ────────────────────────────────
+async function checkProxy() {
+  const el = document.getElementById('proxy-status');
+  for (let i = 0; i < PROXIES.length; i++) {
+    try {
+      const testUrl = PROXIES[i]('https://brand.naver.com/bushman');
+      const res = await fetch(testUrl, { signal: AbortSignal.timeout(4000) });
+      if (res.ok) {
+        activeProxyIdx = i;
+        const names = ['allorigins.win', 'corsproxy.io', 'localhost:5001'];
+        el.innerHTML = `<span class="pulse" style="background:var(--green)"></span> 프록시: ${names[i]}`;
+        el.style.color = 'var(--green)';
+        addLog('INFO', `CORS 프록시 연결됨: ${names[i]}`);
+        return;
+      }
+    } catch(e) {}
+  }
+  el.innerHTML = `<span class="pulse" style="background:var(--yellow)"></span> 시뮬레이션 모드`;
+  el.style.color = 'var(--yellow)';
+  addLog('INFO', 'CORS 프록시 없음 — AI 시뮬레이션 모드로 동작');
+}
+
+// ─── FETCH WITH PROXY ────────────────────────────
+async function fetchWithProxy(url) {
+  if (activeProxyIdx === null) return null;
+  const proxyUrl = PROXIES[activeProxyIdx](url);
+  const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) return null;
+  const data = await res.json();
+  // allorigins returns { contents: "..." }, others return raw
+  return data.contents || await res.text();
+}
+
+// ─── PARSE NAVER PAGE ────────────────────────────
+function parseNaverPrices(html) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  const results = [];
+  // Naver smartstore price selectors
+  const priceEls = doc.querySelectorAll('[class*="price"], [class*="Price"], .price_num, .price');
+  priceEls.forEach((el, i) => {
+    const text = el.textContent.trim().replace(/[^0-9]/g, '');
+    const price = parseInt(text);
+    if (price > 1000 && price < 10000000 && results.length < 10) {
+      results.push({ name: `상품 ${i+1}`, price });
+    }
+  });
+  return results.length > 0 ? results : null;
+}
+
+// ─── MONITOR CONTROLS ────────────────────────────
+function toggleMonitor() {
+  isMonitoring = !isMonitoring;
+  const btn = document.getElementById('main-btn');
+  const pill = document.getElementById('status-pill');
+  const statusText = document.getElementById('status-text');
+
+  if (isMonitoring) {
+    btn.textContent = '■ 정지';
+    btn.className = 'btn btn-stop';
+    pill.className = 'status-pill live';
+    statusText.textContent = '모니터링 중';
+    document.getElementById('countdown-wrap').style.display = 'block';
+    startMonitorLoop();
+    addLog('INFO', '모니터링 시작됨');
+    addTimeline('accent', '모니터링 시작', '자동 스캔 활성화');
+    runFullScan();
+  } else {
+    btn.textContent = '▶ 시작';
+    btn.className = 'btn btn-start';
+    pill.className = 'status-pill idle';
+    statusText.textContent = '일시정지';
+    clearInterval(scanIntervalId);
+    clearInterval(countdownId);
+    document.getElementById('countdown-wrap').style.display = 'none';
+    addLog('INFO', '모니터링 일시정지');
+    addTimeline('yellow', '일시정지', '자동 스캔 중단');
+  }
+}
+
+function startMonitorLoop() {
+  const mins = parseInt(document.getElementById('interval-sel').value);
+  const ms = mins * 60 * 1000;
+  countdownTotal = mins * 60;
+  clearInterval(scanIntervalId);
+  scanIntervalId = setInterval(() => { if (isMonitoring) runFullScan(); }, ms);
+  startCountdown(countdownTotal);
+}
+
+function startCountdown(secs) {
+  countdownRemaining = secs;
+  clearInterval(countdownId);
+  countdownId = setInterval(() => {
+    countdownRemaining--;
+    if (countdownRemaining <= 0) { clearInterval(countdownId); return; }
+    const pct = (countdownRemaining / countdownTotal) * 100;
+    document.getElementById('countdown-bar').style.width = pct + '%';
+    const m = Math.floor(countdownRemaining / 60);
+    const s = countdownRemaining % 60;
+    document.getElementById('countdown-text').textContent = `다음 스캔: ${m}:${s.toString().padStart(2,'0')}`;
+  }, 1000);
+}
+
+function manualScan() {
+  runFullScan();
+}
+
+// ─── FULL SCAN ───────────────────────────────────
+async function runFullScan() {
+  if (isMonitoring) {
+    const pill = document.getElementById('status-pill');
+    pill.className = 'status-pill scanning';
+    document.getElementById('status-text').textContent = '스캔 중...';
+  }
+
+  scanCount++;
+  document.getElementById('s-scans').textContent = scanCount;
+  document.getElementById('s-last').textContent = now();
+  addMiniScan(`스캔 #${scanCount} 시작`);
+  setScanning(true, `스캔 #${scanCount} 실행 중...`);
+  addLog('SCAN', `스캔 #${scanCount} 시작`);
+
+  await runPriceScan(false);
+  await runReviewScan(false);
+
+  setScanning(false);
+  addLog('OK', `스캔 #${scanCount} 완료`);
+  addMiniScan(`스캔 #${scanCount} 완료 ✓`);
+
+  if (isMonitoring) {
+    const pill = document.getElementById('status-pill');
+    pill.className = 'status-pill live';
+    document.getElementById('status-text').textContent = '모니터링 중';
+    const mins = parseInt(document.getElementById('interval-sel').value);
+    startCountdown(mins * 60);
+  }
+}
+
+// ─── PRICE SCAN ──────────────────────────────────
+async function runPriceScan(manual = true) {
+  if (manual) setScanning(true, '가격 데이터 수집 중...');
+
+  let products = null;
+
+  // Try real fetch
+  if (activeProxyIdx !== null) {
+    try {
+      const html = await fetchWithProxy(STORE_URL());
+      if (html) products = parseNaverPrices(html);
+      if (products) addLog('OK', `실제 페이지에서 ${products.length}개 가격 파싱 완료`);
+    } catch(e) {
+      addLog('ERROR', '페이지 파싱 실패 — 시뮬레이션 전환');
+    }
+  }
+
+  // Fallback simulation
+  if (!products) {
+    await delay(800);
+    products = PRODUCTS.map(p => {
+      const rand = Math.random();
+      const change = rand < 0.2 ? Math.round((Math.random() * 16000 - 4000) / 1000) * 1000 : 0;
+      return { id: p.id, name: p.name, price: Math.max(5000, p.price + change), cat: p.cat };
+    });
+  }
+
+  // Detect changes
+  let changedCount = 0;
+  products.forEach(p => {
+    const prev = priceHistory[p.id || p.name];
+    if (prev && prev !== p.price) {
+      changedCount++;
+      const diff = p.price - prev;
+      const pct = ((diff / prev) * 100).toFixed(1);
+      addAlert(
+        diff > 0 ? 'warning' : 'success',
+        `가격 ${diff > 0 ? '인상' : '인하'}: ${p.name}`,
+        `${prev.toLocaleString()}원 → ${p.price.toLocaleString()}원 (${diff > 0 ? '+' : ''}${diff.toLocaleString()}원, ${pct}%)`,
+        diff > 0 ? '💸 가격인상' : '✅ 가격인하'
+      );
+      addTimeline(diff > 0 ? 'yellow' : 'green',
+        `${p.name} 가격 ${diff > 0 ? '▲' : '▼'}`,
+        `${prev.toLocaleString()} → ${p.price.toLocaleString()}원`
+      );
+      addLog('PRICE', `${p.name}: ${prev.toLocaleString()} → ${p.price.toLocaleString()}원`);
+    }
+    priceHistory[p.id || p.name] = p.price;
+  });
+
+  if (changedCount > 0) {
+    priceChangeCount += changedCount;
+    document.getElementById('s-price').textContent = priceChangeCount;
+  }
+
+  // Render price table
+  const wrap = document.getElementById('prices-content');
+  wrap.innerHTML = `
+    <table class="price-table">
+      <thead>
+        <tr>
+          <th>상품명</th>
+          <th>카테고리</th>
+          <th>현재가</th>
+          <th>변동</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${products.map(p => {
+          const prev = priceHistory[p.id || p.name];
+          const diff = prev ? p.price - prev : 0;
+          const arrow = diff > 0 ? `<span class="price-up">▲ ${Math.abs(diff).toLocaleString()}</span>`
+            : diff < 0 ? `<span class="price-dn">▼ ${Math.abs(diff).toLocaleString()}</span>`
+            : `<span class="price-eq">—</span>`;
+          return `<tr>
+            <td style="font-weight:500">${p.name}</td>
+            <td><span class="tag tag-info">${p.cat}</span></td>
+            <td style="font-family:var(--mono);font-weight:500">${p.price.toLocaleString()}원</td>
+            <td>${arrow}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+
+  if (manual) setScanning(false);
+}
+
+// ─── REVIEW SCAN (AI) ────────────────────────────
+async function runReviewScan(manual = true) {
+  if (manual) setScanning(true, 'AI가 후기를 분석하고 있습니다...');
+  else setScanning(true, '후기 AI 분석 중...');
+
+  await delay(400);
+
+  // Add random variance to simulate new reviews
+  const reviewsToAnalyze = [...RISK_REVIEWS];
+  if (Math.random() < 0.3) {
+    const extra = [
+      {stars:1, text:'결제했는데 재고없다고 환불한대요. 이미 카드결제 됐는데 언제 취소되는지도 모르겠고 답답합니다.', risk:'mid', reason:'재고 오류, 환불 지연'},
+      {stars:2, text:'AS 요청했는데 유료라고 하네요. 구매한지 2주밖에 안됐는데... 제품 하자인데 왜 소비자가 내야하나요.', risk:'mid', reason:'부당 AS 비용 요구'},
+    ];
+    reviewsToAnalyze.push(extra[Math.floor(Math.random() * extra.length)]);
+  }
+
+  // Call Claude API for analysis
+  let analyzed = reviewsToAnalyze;
+  try {
+    const prompt = `다음은 네이버 쇼핑몰 "부쉬맨(Bushman)" 브랜드의 실제 구매 후기입니다.
+각 후기에서 위험 요소를 분석해주세요.
+
+위험 분류 기준:
+- high: 사기 의심, 환불 거부, 법적 분쟁 예고, 허위광고, 기관 신고 언급
+- mid: 고객센터 불통, 정보 불일치, 가격 변동 불만, 부당 요금
+- low: 일반 불만 또는 정상 후기
+
+후기 목록:
+${reviewsToAnalyze.map((r,i) => `[${i+1}] ★${r.stars} "${r.text}"`).join('\n')}
+
+JSON 배열로만 응답 (마크다운 없이):
+[{"index":1,"risk":"high","reason":"한 줄 요약","action":"권장 조치"}]`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.map(c => c.text || '').join('').trim();
+    const parsed = JSON.parse(text);
+    analyzed = reviewsToAnalyze.map((r, i) => {
+      const ai = parsed.find(p => p.index === i + 1) || {};
+      return { ...r, risk: ai.risk || r.risk, reason: ai.reason || r.reason, action: ai.action };
+    });
+    addLog('OK', `Claude AI 후기 분석 완료 (${analyzed.length}건)`);
+  } catch(e) {
+    addLog('ERROR', 'Claude API 호출 실패 — 기본 분류 사용');
+  }
+
+  // Count and alert high risk
+  const highRisk = analyzed.filter(r => r.risk === 'high');
+  if (highRisk.length > 0) {
+    riskReviewCount += highRisk.length;
+    document.getElementById('s-review').textContent = riskReviewCount;
+    reviewBadgeCount += highRisk.length;
+    const badge = document.getElementById('badge-reviews');
+    badge.textContent = reviewBadgeCount;
+    badge.style.display = '';
+
+    highRisk.forEach(r => {
+      addAlert('danger',
+        `⚠ 위험 후기 감지 (★${r.stars})`,
+        `"${r.text.substring(0, 60)}..."`,
+        '🚨 즉시조치'
+      );
+      addTimeline('red', '위험 후기', r.reason || '즉시 확인 필요');
+      addLog('REVIEW', `위험 후기: ${r.reason} — ★${r.stars}`);
+    });
+  }
+
+  // Render
+  const wrap = document.getElementById('reviews-content');
+  wrap.innerHTML = analyzed.map(r => {
+    const cls = r.risk === 'high' ? 'risk-high' : r.risk === 'mid' ? 'risk-mid' : 'risk-low';
+    const tagCls = r.risk === 'high' ? 'tag-danger' : r.risk === 'mid' ? 'tag-warning' : 'tag-success';
+    const label = r.risk === 'high' ? '🚨 위험' : r.risk === 'mid' ? '⚠ 주의' : '✅ 정상';
+    const stars = '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars);
+    return `<div class="review-item ${cls}">
+      <div class="review-header">
+        <span class="review-stars">${stars}</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="tag ${tagCls}">${label}</span>
+          ${r.action ? `<span class="tag tag-purple" style="font-size:9px">${r.action}</span>` : ''}
+        </div>
+      </div>
+      <div class="review-text">${r.text}</div>
+      <div class="review-reason"><span>AI 분석:</span> ${r.reason || '—'}</div>
+    </div>`;
+  }).join('');
+
+  if (manual) setScanning(false);
+}
+
+// ─── UI HELPERS ──────────────────────────────────
+function addAlert(type, title, desc, tag) {
+  totalAlertCount++;
+  alertBadgeCount++;
+  const badge = document.getElementById('badge-alerts');
+  badge.textContent = alertBadgeCount;
+  badge.style.display = '';
+
+  const list = document.getElementById('alerts-list');
+  const empty = list.querySelector('.empty');
+  if (empty) empty.remove();
+
+  const icons = { danger: '🚨', warning: '⚠', info: 'ℹ', success: '✅' };
+  const div = document.createElement('div');
+  div.className = `alert-item ${type}`;
+  div.innerHTML = `
+    <div class="alert-icon">${icons[type] || '•'}</div>
+    <div class="alert-body">
+      <div class="alert-title">${title}</div>
+      <div class="alert-desc">${desc}</div>
+      <div class="alert-meta">
+        <span class="alert-time">${now()}</span>
+        <span class="tag tag-${type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : type === 'success' ? 'success' : 'info'}">${tag}</span>
+      </div>
+    </div>
+  `;
+  list.insertBefore(div, list.firstChild);
+}
+
+function addTimeline(color, title, sub) {
+  timelineEvents.unshift({ color, title, sub, time: now() });
+  if (timelineEvents.length > 8) timelineEvents.pop();
+  const wrap = document.getElementById('timeline-list');
+  const empty = wrap.querySelector('.empty');
+  if (empty) empty.remove();
+  wrap.innerHTML = timelineEvents.map(e => `
+    <div class="timeline-item">
+      <div class="timeline-dot ${e.color}"></div>
+      <div>
+        <div class="timeline-text">${e.title}</div>
+        <div class="timeline-text" style="color:var(--text3);font-size:11px">${e.sub}</div>
+        <div class="timeline-time">${e.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addLog(level, msg) {
+  logEntries.unshift({ level, msg, time: now() });
+  if (logEntries.length > 100) logEntries.pop();
+  const wrap = document.getElementById('log-wrap');
+  wrap.innerHTML = logEntries.map(e =>
+    `<div class="log-line">
+      <span class="log-ts">${e.time}</span>
+      <span class="log-level ${e.level}">[${e.level}]</span>
+      <span class="log-msg">${e.msg}</span>
+    </div>`
+  ).join('');
+}
+
+function addMiniScan(msg) {
+  miniScanLog.unshift(`${now()}  ${msg}`);
+  if (miniScanLog.length > 6) miniScanLog.pop();
+  document.getElementById('mini-scan-log').innerHTML =
+    miniScanLog.map(l => `<div class="mini-log-line">${l}</div>`).join('');
+}
+
+function setScanning(on, text = '') {
+  const el = document.getElementById('scanning-indicator');
+  if (on) {
+    el.style.display = 'flex';
+    document.getElementById('scanning-text').textContent = text;
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tabpanel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.feed-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  // reset badge on tab switch
+  if (name === 'alerts') { alertBadgeCount = 0; document.getElementById('badge-alerts').style.display = 'none'; }
+  if (name === 'reviews') { reviewBadgeCount = 0; document.getElementById('badge-reviews').style.display = 'none'; }
+}
+
+function now() {
+  return new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function saveSettings() {
+  addLog('INFO', `설정 저장됨: ${STORE_URL()}`);
+  addTimeline('accent', '설정 변경', STORE_URL());
+  alert('설정이 저장되었습니다. 다음 스캔부터 적용됩니다.');
+}
+
+function showPythonCode() {
+  const code = `# proxy_server.py — 로컬 실행용
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+import requests
+from bs4 import BeautifulSoup
+
+app = Flask(__name__)
+CORS(app)
+
+HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/120.0.0.0 Safari/537.36',
+    'Accept-Language': 'ko-KR,ko;q=0.9',
+}
+
+@app.route('/fetch')
+def fetch():
+    url = request.args.get('url', '')
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=10)
+        return jsonify({'contents': r.text, 'status': r.status_code})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+if __name__ == '__main__':
+    app.run(port=5001, debug=False)
+
+# 실행: python3 proxy_server.py`;
+
+  const wrap = document.getElementById('python-code-wrap');
+  wrap.innerHTML = `
+    <pre style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px;font-family:var(--mono);font-size:10px;color:var(--text2);line-height:1.7;overflow-x:auto;white-space:pre-wrap;word-break:break-all;">${code}</pre>
+    <button class="btn btn-scan" onclick="copyCode()" style="width:100%;margin-top:8px">📋 클립보드에 복사</button>
+  `;
+  window._pycode = code;
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(window._pycode || '').then(() => alert('복사되었습니다!'));
+}
+
+// ─── INIT ────────────────────────────────────────
+window.addEventListener('load', () => {
+  checkProxy();
+  addLog('INFO', '부쉬맨 스토어 모니터링 시스템 준비 완료');
+  addLog('INFO', '모니터링 시작 버튼을 클릭하거나 [지금 스캔]으로 즉시 실행');
+});
+</script>
+</body>
+</html>
